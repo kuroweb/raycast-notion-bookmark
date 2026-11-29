@@ -6,14 +6,16 @@ on:
   issue_comment:
     types: [created]
 
+concurrency:
+  # 無関係なコメントの run が実行中のレビューを止めないよう、レビュー以外は run_id で別グループにする。
+  group: claude-code-review-${{ (github.event_name == 'pull_request' || startsWith(github.event.comment.body, '@claude review')) && (github.event.pull_request.number || github.event.issue.number) || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   review:
     if: |
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false && (github.actor == 'kuroweb' || github.actor == 'dependabot[bot]')) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.actor == 'kuroweb' && startsWith(github.event.comment.body, '@claude review'))
-    concurrency:
-      group: claude-code-review-${{ github.event.pull_request.number || github.event.issue.number }}
-      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
